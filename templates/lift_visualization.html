@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lift System Visualization</title>
+    <!-- Tailwind CSS CDN for easy styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the message box overlay */
+        #message-box-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            visibility: hidden; /* Hidden by default */
+            opacity: 0; /* Fully transparent by default */
+            transition: visibility 0s, opacity 0.3s ease-in-out; /* Smooth transition */
+        }
+        #message-box-overlay.show {
+            visibility: visible; /* Visible when 'show' class is added */
+            opacity: 1; /* Fully opaque when 'show' class is added */
+        }
+        #message-box {
+            background-color: #f1faee; /* Light background for the box */
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            color: #1d3557; /* Dark blue text */
+            font-family: 'Inter', sans-serif;
+        }
+        #message-box h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #1d3557;
+        }
+        #message-box p {
+            font-size: 1rem;
+            margin-bottom: 25px;
+        }
+        #message-box button {
+            background-color: #457b9d; /* Blue-grey button */
+            color: white;
+            padding: 10px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            font-size: 1rem;
+        }
+        #message-box button:hover {
+            background-color: #1d3557; /* Darker blue-grey on hover */
+        }
+
+        /* Import Google Font - Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Styles for lift visualization elements */
+        .lift-shaft {
+            display: flex;
+            flex-direction: column-reverse; /* Floors stack from bottom (1) to top (9) */
+            width: 80px;
+            height: 300px; /* Fixed height for visualization */
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            background-color: #e0e0e0; /* Light grey background for shaft */
+        }
+
+        .lift-car {
+            width: 100%;
+            height: calc(100% / 9); /* Each floor takes up 1/9th of the shaft height */
+            background-color: #457b9d; /* Default lift car color */
+            position: absolute;
+            bottom: 0; /* Start at the bottom (Floor 1) */
+            left: 0;
+            transition: bottom 0.8s ease-in-out; /* Smooth transition for lift movement */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            border-radius: 4px;
+        }
+
+        .floor-indicator {
+            position: absolute;
+            right: -30px; /* Position to the right of the shaft */
+            width: 25px;
+            text-align: right;
+            font-size: 0.75rem;
+            color: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex flex-col items-center p-5 min-h-screen">
+
+    <h1 class="text-4xl font-bold text-blue-900 mb-8 mt-4">Lift Management System</h1>
+
+    <!-- Main grid layout for controls -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 w-full max-w-7xl">
+
+        <!-- Student Access Section -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-2xl font-semibold text-blue-800 mb-4">Student Access</h2>
+            <div class="mb-4">
+                <label for="studentFullName" class="block text-gray-700 text-sm font-bold mb-2">Student Fullname:</label>
+                <input type="text" id="studentFullName" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="studentID" class="block text-gray-700 text-sm font-bold mb-2">Student ID:</label>
+                <input type="text" id="studentID" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="destinationFloor" class="block text-gray-700 text-sm font-bold mb-2">Destination:</label>
+                <select id="destinationFloor" class="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                    <option value="1">Level 1</option>
+                    <option value="2">Level 2</option>
+                    <option value="3">Level 3</option>
+                    <option value="4">Level 4</option>
+                    <option value="5">Level 5</option>
+                    <option value="6">Level 6</option>
+                    <option value="7">Level 7</option>
+                    <option value="8">Level 8</option>
+                    <option value="9">Level 9 / lab</option>0
+                </select>
+            </div>
+            <div class="mb-4">
+                <label for="currentDate" class="block text-gray-700 text-sm font-bold mb-2">Date:</label>
+                <input type="date" id="currentDate" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-6">
+                <label for="currentTime" class="block text-gray-700 text-sm font-bold mb-2">Time:</label>
+                <input type="time" id="currentTime" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <button onclick="sendStudentRequest()"
+                    class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition duration-300 ease-in-out transform hover:scale-105 w-full">
+                Request Lift
+            </button>
+        </div>
+
+        <!-- Override Functions Section -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-2xl font-semibold text-blue-800 mb-4">Override Functions</h2>
+            <div class="mb-4">
+                <label for="staffName" class="block text-gray-700 text-sm font-bold mb-2">Staff Name:</label>
+                <input type="text" id="staffName" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="staffID" class="block text-gray-700 text-sm font-bold mb-2">Staff ID:</label>
+                <input type="text" id="staffID" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="overrideCommand" class="block text-gray-700 text-sm font-bold mb-2">Override Command:</label>
+                <select id="overrideCommand" class="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+                    <option value="">Select Command</option>
+                    <option value="lockout">LIFT LOCKOUT</option>
+                    <option value="emergency">EMERGENCY EVACUATE</option>
+                    <option value="priority_up">PRIORITY UP</option>
+                    <option value="priority_down">PRIORITY DOWN</option>
+                    <option value="reset">RESET SYSTEM</option>
+                </select>
+            </div>
+            <div class="mb-6">
+                <label for="liftNumbers" class="block text-gray-700 text-sm font-bold mb-2">Affected Lift(s) (e.g., 1,3,5 or All):</label>
+                <input type="text" id="liftNumbers" placeholder="e.g., 1, 2, 3 or All" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <button onclick="sendOverrideCommand()"
+                    class="px-6 py-3 bg-red-600 text-white font-semibold rounded-lg shadow-md hover:bg-red-700 transition duration-300 ease-in-out transform hover:scale-105 w-full">
+                Confirm Override
+            </button>
+        </div>
+
+        <!-- Simulation Settings Section -->
+        <div class="bg-white rounded-xl shadow-lg p-6">
+            <h2 class="text-2xl font-semibold text-blue-800 mb-4">Simulation Settings</h2>
+            <div class="mb-4">
+                <label for="numStudents" class="block text-gray-700 text-sm font-bold mb-2">Number of Students:</label>
+                <input type="number" id="numStudents" value="600" min="1" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="simDuration" class="block text-gray-700 text-sm font-bold mb-2">Duration (mins):</label>
+                <input type="number" id="simDuration" value="240" min="10" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="simStartTime" class="block text-gray-700 text-sm font-bold mb-2">Start Time:</label>
+                <input type="time" id="simStartTime" value="08:30" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="breakdownFrequency" class="block text-gray-700 text-sm font-bold mb-2">Breakdown Check Freq (mins):</label>
+                <input type="number" id="breakdownFrequency" value="60" min="1" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="timeStep" class="block text-gray-700 text-sm font-bold mb-2">Time Step (simulated mins):</label>
+                <input type="number" id="timeStep" value="2" min="1" step="1" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="stairsPercent" class="block text-gray-700 text-sm font-bold mb-2">Stairs Usage (%):</label>
+                <input type="number" id="stairsPercent" value="10" min="0" max="100" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="level1Percent" class="block text-gray-700 text-sm font-bold mb-2">Level 1 After Break (%):</label>
+                <input type="number" id="level1Percent" value="15" min="0" max="100" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="teacherDelayMin" class="block text-gray-700 text-sm font-bold mb-2">Teacher Delay Min (mins):</label>
+                <input type="number" id="teacherDelayMin" value="1" min="0" step="0.1" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label for="teacherDelayMax" class="block text-gray-700 text-sm font-bold mb-2">Teacher Delay Max (mins):</label>
+                <input type="number" id="teacherDelayMax" value="2" min="0" step="0.1" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline">
+            </div>
+            <div class="mb-4">
+                <label class="inline-flex items-center">
+                    <input type="checkbox" id="useRealData" class="form-checkbox h-5 w-5 text-purple-600">
+                    <span class="ml-2 text-gray-700">Use Real Data Files</span>
+                </label>
+            </div>
+            <div class="mb-4">
+                <label class="inline-flex items-center">
+                    <input type="checkbox" id="randomLockout" class="form-checkbox h-5 w-5 text-blue-600">
+                    <span class="ml-2 text-gray-700">Enable Random Lift Lockout</span>
+                </label>
+            </div>
+            <div class="mb-6">
+                <label class="inline-flex items-center">
+                    <input type="checkbox" id="randomEmergency" class="form-checkbox h-5 w-5 text-red-600">
+                    <span class="ml-2 text-gray-700">Enable Random Emergency Evacuation</span>
+                </label>
+            </div>
+            <button onclick="startSimulation()"
+                    class="px-6 py-3 bg-green-600 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 transition duration-300 ease-in-out transform hover:scale-105 w-full">
+                Start Simulation
+            </button>
+        </div>
+    </div>
+
+    <!-- Lift Status Display Section -->
+    <div class="mt-10 p-6 bg-white rounded-xl shadow-lg w-full max-w-7xl">
+        <h2 class="text-2xl font-semibold text-blue-800 mb-4">Lift Status Overview</h2>
+        <p class="text-lg font-bold text-gray-700 mb-4">Current Simulated Time: <span id="simulatedTime">--:--</span></p>
+        <div id="lift-container" class="flex justify-center gap-8 items-end min-h-[350px]">
+            <!-- Lift shafts and cars will be dynamically inserted here by JavaScript -->
+        </div>
+        <!-- Legend for lift statuses -->
+        <div class="flex justify-center gap-8 mt-4">
+            <div class="text-center">
+                <div class="w-24 h-8 bg-blue-600 text-white font-bold rounded-md flex items-center justify-center text-sm">Operational</div>
+            </div>
+            <div class="text-center">
+                <div class="w-24 h-8 bg-yellow-500 text-white font-bold rounded-md flex items-center justify-center text-sm">Priority</div>
+            </div>
+            <div class="text-center">
+                <div class="w-24 h-8 bg-orange-500 text-white font-bold rounded-md flex items-center justify-center text-sm">Broken</div>
+            </div>
+            <div class="text-center">
+                <div class="w-24 h-8 bg-red-500 text-white font-bold rounded-md flex items-center justify-center text-sm">Locked</div>
+            </div>
+            <div class="text-center">
+                <div class="w-24 h-8 bg-red-700 text-white font-bold rounded-md flex items-center justify-center text-sm">Evacuate</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Box Overlay -->
+    <div id="message-box-overlay">
+        <div id="message-box">
+            <h3 id="message-box-title"></h3>
+            <p id="message-box-content"></p>
+            <button onclick="hideMessage()">OK</button>
+        </div>
+    </div>
+
+    <script>
+        const liftContainer = document.getElementById('lift-container');
+        const totalLifts = 5; // Fixed number of lifts
+        const numFloors = 9; // Fixed number of floors
+        let simulationPollingInterval; // Variable to hold the interval ID for polling
+        let currentSimulatedTimeElement = document.getElementById('simulatedTime');
+
+        // Mapping for floor numbers to display names
+        const floorMap = {
+            1: 'LG',
+            2: 'Level 2',
+            3: 'Level 3',
+            4: 'Level 4',
+            5: 'Level 5',
+            6: 'Level 6',
+            7: 'Level 7',
+            8: 'Level 8',
+            9: 'Penthouse'
+        };
+
+        /**
+         * Displays a custom message box to the user.
+         * @param {string} title - The title of the message box.
+         * @param {string} content - The content/message to display.
+         */
+        function showMessage(title, content) {
+            document.getElementById('message-box-title').textContent = title;
+            document.getElementById('message-box-content').textContent = content;
+            document.getElementById('message-box-overlay').classList.add('show');
+        }
+
+        /**
+         * Hides the custom message box.
+         */
+        function hideMessage() {
+            document.getElementById('message-box-overlay').classList.remove('show');
+        }
+
+        /**
+         * Initializes the visual display of lift shafts and cars.
+         * Creates div elements for each lift and floor indicator.
+         */
+        function initializeLiftsDisplay() {
+            liftContainer.innerHTML = ''; // Clear any existing lifts
+            for (let i = 1; i <= totalLifts; i++) {
+                const liftShaft = document.createElement('div');
+                liftShaft.className = 'lift-shaft relative';
+                liftShaft.id = `lift-shaft-${i}`;
+
+                const liftCar = document.createElement('div');
+                liftCar.className = 'lift-car';
+                liftCar.id = `lift-car-${i}`;
+                liftCar.textContent = `Lift ${i}`; // Initial text
+                liftShaft.appendChild(liftCar);
+
+                // Add floor indicators next to each shaft
+                for (let f = numFloors; f >= 1; f--) {
+                    const floorIndicator = document.createElement('div');
+                    floorIndicator.className = 'floor-indicator';
+                    // Calculate position based on floor number
+                    floorIndicator.style.bottom = `${(f - 1) * (100 / numFloors)}%`;
+                    floorIndicator.textContent = floorMap[f];
+                    liftShaft.appendChild(floorIndicator);
+                }
+
+                liftContainer.appendChild(liftShaft);
+                // Set initial display for each lift (e.g., operational, 0 students, Floor 1)
+                updateLiftDisplay(i, 'Operational', 0, 1);
+            }
+        }
+
+        /**
+         * Updates the visual display of a single lift car.
+         * @param {number} liftId - The ID of the lift to update.
+         * @param {string} newStatus - The status of the lift (e.g., 'Operational', 'Broken', 'Priority UP').
+         * @param {number} studentCount - The number of students currently in the lift.
+         * @param {number} currentFloor - The current floor of the lift.
+         * @param {string} [direction=null] - The current direction of the lift ('UP', 'DOWN', or null).
+         */
+        function updateLiftDisplay(liftId, newStatus, studentCount, currentFloor, direction = null) {
+            const liftCar = document.getElementById(`lift-car-${liftId}`);
+            if (!liftCar) return; // Exit if lift car element not found
+
+            const floorHeightPercentage = 100 / numFloors;
+            // Position the lift car based on its current floor
+            liftCar.style.bottom = `${(currentFloor - 1) * floorHeightPercentage}%`;
+
+            liftCar.textContent = `Lift ${liftId} (${studentCount} students)`;
+            liftCar.className = 'lift-car'; // Reset classes to apply new status color
+
+            // Apply color based on lift status
+            if (newStatus.toLowerCase().includes('priority')) {
+                liftCar.classList.add('bg-yellow-500');
+            } else if (newStatus.toLowerCase().includes('locked')) {
+                liftCar.classList.add('bg-red-500');
+            } else if (newStatus.toLowerCase().includes('evacuate')) {
+                liftCar.classList.add('bg-red-700');
+            } else if (newStatus.toLowerCase().includes('broken')) {
+                liftCar.classList.add('bg-orange-500');
+            } else {
+                liftCar.classList.add('bg-blue-600'); // Default operational color
+            }
+        }
+
+        /**
+         * Starts the simulation by sending initial parameters to the backend
+         * and then begins polling for simulation state updates.
+         */
+        async function startSimulation() {
+            clearInterval(simulationPollingInterval); // Clear any existing interval to prevent multiple simulations
+
+            // Gather simulation parameters from UI input fields
+            const params = {
+                numLifts: totalLifts, // Fixed at 5
+                numFloors: numFloors, // Fixed at 9
+                numStudents: parseInt(document.getElementById('numStudents').value),
+                simulationDurationMinutes: parseInt(document.getElementById('simDuration').value),
+                startTime: document.getElementById('simStartTime').value,
+                useRealData: document.getElementById('useRealData').checked,
+                randomLockout: document.getElementById('randomLockout').checked,
+                randomEmergency: document.getElementById('randomEmergency').checked,
+                stairsUsagePercent: parseInt(document.getElementById('stairsPercent').value) / 100, // Convert to decimal
+                level1AfterBreakPercent: parseInt(document.getElementById('level1Percent').value) / 100, // Convert to decimal
+                teacherCheckDelayMin: parseFloat(document.getElementById('teacherDelayMin').value),
+                teacherCheckDelayMax: parseFloat(document.getElementById('teacherDelayMax').value),
+                breakdownFrequency: parseInt(document.getElementById('breakdownFrequency').value),
+                simulationTimeStepMinutes: parseInt(document.getElementById('timeStep').value)
+            };
+
+            // Basic input validation
+            if (isNaN(params.numStudents) || params.numStudents <= 0) {
+                showMessage('Invalid Input', 'Please enter a valid number of students (greater than 0).');
+                return;
+            }
+            if (isNaN(params.simulationDurationMinutes) || params.simulationDurationMinutes <= 0) {
+                showMessage('Invalid Input', 'Please enter a valid simulation duration (greater than 0).');
+                return;
+            }
+
+            // First, reset backend simulation state to ensure a clean start
+            try {
+                await fetch('/reset_backend_simulation', { method: 'POST' });
+            } catch (error) {
+                showMessage('Network Error', 'Could not reset backend simulation. Please ensure the Flask server is running.');
+                console.error('Error resetting backend simulation:', error);
+                return;
+            }
+
+            // Send initialization parameters to the backend
+            try {
+                const response = await fetch('/start_simulation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(params)
+                });
+                const data = await response.json();
+
+                if (data.status === "Simulation Initialized") {
+                    showMessage('Simulation Initialized', `Backend simulation started at ${data.current_time}.`);
+                    initializeLiftsDisplay(); // Reset display to initial state
+                    updateAllLiftsDisplay(data.lifts_status, data.current_time); // Update with initial backend state
+                    startPollingSimulationState(); // Begin polling for updates
+                } else {
+                    showMessage('Error Initializing Simulation', data.message || 'Unknown error.');
+                }
+            } catch (error) {
+                showMessage('Network Error', 'Could not connect to backend. Is the Flask server running?');
+                console.error('Error starting simulation:', error);
+            }
+        }
+
+        /**
+         * Starts a polling interval to periodically fetch and update the simulation state
+         * from the backend.
+         */
+        async function startPollingSimulationState() {
+            // Poll the backend every 500ms (0.5 seconds) to get updates
+            // The backend will run one simulation step per poll
+            simulationPollingInterval = setInterval(async () => {
+                try {
+                    const response = await fetch('/get_simulation_state');
+                    const data = await response.json();
+
+                    if (data.status === "Running") {
+                        updateAllLiftsDisplay(data.lifts_status, data.current_time);
+                    } else if (data.status === "Simulation Finished") {
+                        clearInterval(simulationPollingInterval); // Stop polling when simulation finishes
+                        updateAllLiftsDisplay(data.lifts_status, data.current_time); // Final update
+                        showMessage('Simulation Finished', 'The backend simulation has completed.');
+                        document.body.classList.remove('bg-red-200'); // Ensure background is reset
+                    } else {
+                        clearInterval(simulationPollingInterval); // Stop polling on error
+                        showMessage('Simulation Error', data.message || 'An error occurred in the simulation.');
+                        console.error('Simulation error:', data);
+                    }
+                } catch (error) {
+                    clearInterval(simulationPollingInterval); // Stop polling on network error
+                    showMessage('Network Error', 'Lost connection to backend simulation.');
+                    console.error('Error polling simulation state:', error);
+                }
+            }, 500); // Poll every 0.5 seconds
+        }
+
+        /**
+         * Updates the display for all lifts based on the latest simulation state received from the backend.
+         * @param {object} liftsStatus - An object containing the status of each lift.
+         * @param {string} currentTime - The current simulated time string (e.g., "HH:MM").
+         */
+        function updateAllLiftsDisplay(liftsStatus, currentTime) {
+            currentSimulatedTimeElement.textContent = currentTime; // Update simulated time display
+            for (const liftId in liftsStatus) {
+                const liftData = liftsStatus[liftId];
+                let displayStatus = 'Operational'; // Default status
+                if (liftData.breakdown) {
+                    displayStatus = 'Broken';
+                }
+                if (liftData.lockout_active) {
+                    displayStatus = 'Locked';
+                    // If only locked, ensure emergency background is removed
+                    document.body.classList.remove('bg-red-200'); 
+                }
+                if (liftData.evacuation_mode) {
+                    displayStatus = 'EVACUATE';
+                    document.body.classList.add('bg-red-200'); // Set emergency background
+                }
+                // Priority mode overrides normal status if active and not in lockout/evacuation
+                if (liftData.priority_mode !== 'NORMAL' && !liftData.lockout_active && !liftData.evacuation_mode) {
+                    displayStatus = `Priority ${liftData.priority_mode}`;
+                }
+                
+                updateLiftDisplay(parseInt(liftId), displayStatus, liftData.passengers, liftData.current_floor, liftData.direction);
+            }
+        }
+
+        /**
+         * Sends a student lift request to the backend.
+         */
+        async function sendStudentRequest() {
+            const studentId = document.getElementById('studentID').value;
+            const destinationFloor = document.getElementById('destinationFloor').value;
+            // const fullName = document.getElementById('studentFullName').value; // Currently not sent to backend, for display only
+
+            if (!studentId || !destinationFloor) {
+                showMessage('Missing Information', 'Please enter Student ID and Destination.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/student_request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ studentID: studentId, destinationFloor: destinationFloor })
+                });
+                const data = await response.json();
+                showMessage('Student Request Sent', data.message);
+            } catch (error) {
+                showMessage('Network Error', 'Could not send student request to backend.');
+                console.error('Error sending student request:', error);
+            }
+        }
+
+        /**
+         * Sends an override command to the backend (e.g., lift lockout, emergency).
+         */
+        async function sendOverrideCommand() {
+            const staffID = document.getElementById('staffID').value;
+            const command = document.getElementById('overrideCommand').value;
+            const liftNumbers = document.getElementById('liftNumbers').value; // Can be 'all' or comma-separated
+            // const staffName = document.getElementById('staffName').value; // Currently not sent to backend, for display only
+
+            if (!staffID || !command) {
+                showMessage('Missing Information', 'Please enter Staff ID and select an Override Command.');
+                return;
+            }
+
+            try {
+                const response = await fetch('/apply_override', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ staffID: staffID, command: command, liftNumbers: liftNumbers })
+                });
+                const data = await response.json();
+                showMessage('Override Command Sent', data.message);
+                // Update background based on override command
+                if (command === 'reset') {
+                    document.body.classList.remove('bg-red-200');
+                } else if (command === 'emergency') {
+                    document.body.classList.add('bg-red-200');
+                }
+            } catch (error) {
+                showMessage('Network Error', 'Could not send override command to backend.');
+                console.error('Error sending override command:', error);
+            }
+        }
+
+        /**
+         * Resets the entire simulation, both frontend and backend.
+         */
+        async function resetAll() {
+            clearInterval(simulationPollingInterval); // Stop frontend polling
+            document.body.classList.remove('bg-red-200'); // Clear emergency background
+            initializeLiftsDisplay(); // Reset frontend visuals to initial state
+
+            // Send reset command to backend
+            try {
+                const response = await fetch('/reset_backend_simulation', { method: 'POST' });
+                const data = await response.json();
+                showMessage('System Reset', data.message);
+            } catch (error) {
+                showMessage('Network Error', 'Could not reset backend simulation.');
+                console.error('Error resetting backend:', error);
+            }
+
+            // Reset all UI input fields to their default values
+            document.getElementById('numStudents').value = 600;
+            document.getElementById('simDuration').value = 240;
+            document.getElementById('simStartTime').value = '08:30';
+            document.getElementById('breakdownFrequency').value = '60';
+            document.getElementById('timeStep').value = '2';
+            document.getElementById('stairsPercent').value = '10';
+            document.getElementById('level1Percent').value = '15';
+            document.getElementById('teacherDelayMin').value = '1';
+            document.getElementById('teacherDelayMax').value = '2';
+            document.getElementById('useRealData').checked = false;
+            document.getElementById('randomLockout').checked = false;
+            document.getElementById('randomEmergency').checked = false;
+            document.getElementById('studentFullName').value = '';
+            document.getElementById('studentID').value = '';
+            document.getElementById('destinationFloor').value = '1';
+            document.getElementById('currentDate').value = ''; // Clear date input
+            document.getElementById('currentTime').value = ''; // Clear time input
+            document.getElementById('staffName').value = '';
+            document.getElementById('staffID').value = '';
+            document.getElementById('overrideCommand').value = '';
+            document.getElementById('liftNumbers').value = '';
+            currentSimulatedTimeElement.textContent = '--:--'; // Reset simulated time display
+        }
+
+        // Initialize lifts display and set current date/time when the window loads
+        window.onload = () => {
+            initializeLiftsDisplay();
+            const now = new Date();
+            // Set default date to today
+            document.getElementById('currentDate').valueAsDate = now; 
+            // Set default time to current time (HH:MM)
+            document.getElementById('currentTime').value = now.toTimeString().slice(0, 5);
+        };
+    </script>
+
+</body>
+</html>
